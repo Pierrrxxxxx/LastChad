@@ -261,9 +261,20 @@ class RouteActivityTest {
             defaultScreen = Screen.Chat(id = "default"),
             deepLinkedConversationId = "deep-link",
             spontaneousTarget = spontaneousTarget,
-        )
+        ) as Screen.Chat
 
         assertEquals(spontaneousTarget.conversationId.toString(), screen.id)
         assertEquals(ChatPersistenceMode.PERSIST_ON_REPLY.routeValue, screen.persistenceMode)
+    }
+
+    @Test
+    fun determineInitialScreenUsesDefaultWhenNothingElseApplies() {
+        val screen = determineInitialChatScreen(
+            defaultScreen = Screen.Home,
+            deepLinkedConversationId = null,
+            spontaneousTarget = null,
+        )
+
+        assertEquals(Screen.Home, screen)
     }
 }

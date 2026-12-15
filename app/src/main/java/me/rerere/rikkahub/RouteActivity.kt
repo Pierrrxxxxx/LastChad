@@ -74,6 +74,7 @@ import me.rerere.rikkahub.ui.pages.assistant.detail.AssistantDetailPage
 import me.rerere.rikkahub.ui.pages.backup.BackupPage
 import me.rerere.rikkahub.ui.pages.chat.ChatPage
 import me.rerere.rikkahub.ui.pages.developer.DeveloperPage
+import me.rerere.rikkahub.ui.pages.home.HomePage
 import me.rerere.rikkahub.ui.pages.imggen.ImageGenPage
 import me.rerere.rikkahub.ui.pages.menu.MenuPage
 import me.rerere.rikkahub.ui.pages.onboarding.OnboardingPage
@@ -259,10 +260,10 @@ internal suspend fun resolveSpontaneousNotificationTarget(
 }
 
 internal fun determineInitialChatScreen(
-    defaultScreen: Screen.Chat,
+    defaultScreen: Screen,
     deepLinkedConversationId: String?,
     spontaneousTarget: ResolvedSpontaneousChatTarget?,
-): Screen.Chat {
+): Screen {
     return when {
         spontaneousTarget != null -> spontaneousTarget.toScreen()
         !deepLinkedConversationId.isNullOrBlank() -> Screen.Chat(id = deepLinkedConversationId)
@@ -314,7 +315,7 @@ class RouteActivity : ComponentActivity() {
     private var pendingConversationId by mutableStateOf<String?>(null)
     private var pendingResolvedSpontaneousTarget by mutableStateOf<ResolvedSpontaneousChatTarget?>(null)
     private var pendingShareIntent by mutableStateOf<ResolvedSharePayload?>(null)
-    private var initialChatScreen by mutableStateOf<Screen.Chat?>(null)
+    private var initialChatScreen by mutableStateOf<Screen?>(null)
     private var hasSuccessfulReplyBeforeSetup by mutableStateOf<Boolean?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -438,17 +439,14 @@ class RouteActivity : ComponentActivity() {
         }
     }
 
-    private fun defaultStartScreen(): Screen.Chat {
-        return Screen.Chat(
-            id = if (readBooleanPreference("create_new_conversation_on_start", true)) {
-                Uuid.random().toString()
-            } else {
-                readStringPreference(
-                    "lastConversationId",
-                    Uuid.random().toString()
-                ) ?: Uuid.random().toString()
+    private fun defaultStartScreen(): Screen {
+        if (!readBooleanPreference("create_new_conversation_on_start", true)) {
+            val lastConversationId = readStringPreference("lastConversationId", null)
+            if (!lastConversationId.isNullOrBlank()) {
+                return Screen.Chat(id = lastConversationId)
             }
-        )
+        }
+        return Screen.Home
     }
 
     private fun navigateToIncomingConversation(conversationIdText: String) {
@@ -704,7 +702,7 @@ class RouteActivity : ComponentActivity() {
     }
 
     @Composable
-    fun AppRoutes(navBackStack: NavHostController, startDestination: Screen.Chat) {
+    fun AppRoutes(navBackStack: NavHostController, startDestination: Screen) {
         val toastState = rememberAppToasterState()
         val settings by settingsStore.settingsFlow.collectAsStateWithLifecycle()
         val tts = rememberCustomTtsState()
@@ -903,6 +901,10 @@ class RouteActivity : ComponentActivity() {
                                 )
                             }
                         }
+                    }
+
+                    composable<Screen.Home> {
+                        HomePage()
                     }
 
                     composable<Screen.Menu> {
@@ -1408,6 +1410,9 @@ sealed interface Screen {
         val initialMemoryTab: Int? = null,  // 0 = Core, 1 = Episodic
         val scrollToMemoryId: Int? = null  // Memory ID to scroll to
     ) : Screen
+
+    @Serializable
+    data object Home : Screen
 
     @Serializable
     data object Menu : Screen

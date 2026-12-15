@@ -1355,6 +1355,18 @@
     <string name="greeting_late_evening">Winding down?</string>
     <string name="greeting_early_hours">Still up? Get some rest</string>
 
+    <!-- Home -->
+    <string name="home_recent_chats">Recent chats</string>
+    <string name="home_untitled_conversation">New conversation</string>
+    <string name="home_search_placeholder">Search chats and characters</string>
+    <string name="home_no_recent_chats">Your recent chats will appear here.</string>
+    <string name="home_no_results">No matches found.</string>
+    <string name="home_character_fallback_description">Tap to start a chat with %1$s.</string>
+    <string name="home_current_character">Current</string>
+    <string name="home_new_chat">New chat</string>
+    <string name="home_open_characters">Open characters</string>
+    <string name="home_open_settings">Open settings</string>
+
     <!-- New Chat Templates -->
     <string name="new_chat_template_write">Write</string>
     <string name="new_chat_template_write_prompt">Help me write </string>

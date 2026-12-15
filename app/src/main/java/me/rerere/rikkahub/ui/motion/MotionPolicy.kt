@@ -32,6 +32,7 @@ private const val FORWARD_BACK_FADE_IN_DURATION_MS = 150
 private const val FORWARD_BACK_FADE_OUT_DURATION_MS = 100
 
 internal val CHAT_ROUTE_BASE: String = Screen.Chat.serializer().descriptor.serialName
+internal val HOME_ROUTE: String = Screen.Home.serializer().descriptor.serialName
 internal val MENU_ROUTE: String = Screen.Menu.serializer().descriptor.serialName
 internal val SETTING_ROUTE: String = Screen.Setting.serializer().descriptor.serialName
 internal val SETTING_DISPLAY_ROUTE: String = Screen.SettingDisplay.serializer().descriptor.serialName
@@ -78,7 +79,7 @@ internal fun shouldUseTopLevelFade(initialRoute: String?, targetRoute: String?):
 
 internal fun isTopLevelRootRoute(route: String?): Boolean {
     if (route == null) return false
-    return isChatRoute(route) || route == MENU_ROUTE
+    return isChatRoute(route) || route == HOME_ROUTE || route == MENU_ROUTE
 }
 
 internal fun isChatRoute(route: String?): Boolean {

@@ -65,6 +65,10 @@ fun navigateToChatPage(
             ?.set(CHAT_ROUTE_TARGET_KEY, target)
         return
     }
+    val homeRoute = Screen.Home.serializer().descriptor.serialName
+    val homeInBackStack = runCatching {
+        navController.getBackStackEntry(route = homeRoute)
+    }.isSuccess
     navController.navigate(
         route = Screen.Chat(
             id = target.id,
@@ -75,8 +79,14 @@ fun navigateToChatPage(
             focusLatestMessageKey = target.focusLatestMessageKey,
         ),
     ) {
-        popUpTo(0) {
-            inclusive = true
+        if (homeInBackStack) {
+            popUpTo(homeRoute) {
+                inclusive = false
+            }
+        } else {
+            popUpTo(0) {
+                inclusive = true
+            }
         }
         launchSingleTop = true
     }

@@ -17,6 +17,16 @@ class MotionPolicyTest {
     }
 
     @Test
+    fun homeAndChatUseTopLevelFade() {
+        assertTrue(
+            shouldUseTopLevelFade(
+                initialRoute = HOME_ROUTE,
+                targetRoute = "$CHAT_ROUTE_BASE/{id}"
+            )
+        )
+    }
+
+    @Test
     fun menuAndSettingDoNotUseTopLevelFade() {
         assertFalse(
             shouldUseTopLevelFade(

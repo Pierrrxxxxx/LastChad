@@ -23,6 +23,7 @@ import me.rerere.rikkahub.data.db.entity.ConversationEntity
 import me.rerere.rikkahub.data.db.entity.UsageStatsEntity
 import me.rerere.rikkahub.data.model.canApplyContextCompression
 import me.rerere.rikkahub.data.model.Conversation
+import me.rerere.rikkahub.data.model.ConversationSummary
 import me.rerere.ai.ui.MessageNode
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -67,6 +68,26 @@ class ConversationRepository(
             cachedTokens = cachedTokens + other.cachedTokens,
             selectedMessageCount = selectedMessageCount + other.selectedMessageCount
         )
+    }
+
+    fun getRecentConversationSummaries(limit: Int = 12): Flow<List<ConversationSummary>> {
+        return conversationDAO.getRecentLight(limit.coerceIn(1, 100)).map { entities ->
+            entities.mapNotNull { entity ->
+                val id = runCatching { Uuid.parse(entity.id) }.getOrNull() ?: return@mapNotNull null
+                val assistantId = runCatching { Uuid.parse(entity.assistantId) }.getOrNull()
+                    ?: return@mapNotNull null
+                ConversationSummary(
+                    id = id,
+                    assistantId = assistantId,
+                    title = entity.title,
+                    isPinned = entity.isPinned,
+                    createAt = Instant.ofEpochMilli(entity.createAt),
+                    updateAt = Instant.ofEpochMilli(entity.updateAt),
+                    isConsolidated = entity.isConsolidated,
+                    isFork = entity.isFork,
+                )
+            }
+        }
     }
 
     suspend fun getRecentConversations(assistantId: Uuid, limit: Int = 10): List<Conversation> {
