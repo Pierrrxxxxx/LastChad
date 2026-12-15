@@ -50,7 +50,7 @@ Dependency graph: `:app` → all other modules. `:common` →(`api`)→ `:shared
 - `lastchat.release.minify` Gradle property (default `true`) — pass `-Plastchat.release.minify=false` to disable R8/resource shrinking.
 - Build types: `debug`, `release` (minify per flag), `baseline` (profileable, debug-signed, `.debug` suffix — used to generate baseline profile).
 - APK output naming: `LastChat_${versionName}_${variantName}.apk`.
-- CI (`.github/workflows/release.yml`): `workflow_dispatch` only, builds APK only (no AAB, no Play Store upload).
+- CI (`.github/workflows/release.yml`): `workflow_dispatch` only, builds APK only (no AAB, no Play Store upload). After the build + startup smoke test pass, the `publish-release` job publishes a GitHub Release tagged `v<versionName>` (override with the `release_tag` input) and uploads every built APK to it.
 - `./gradlew iosPortabilityReport` — non-failing report of Android/JVM-only imports in shared-candidate packages.
 - `./gradlew :app:generateReleaseBaselineProfile` — regenerates `app/src/main/baseline-prof.txt`.
 - `./gradlew :app:buildAll` — `assembleRelease` + `bundleRelease` (local use; CI only does APK).

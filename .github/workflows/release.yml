@@ -8,6 +8,16 @@ on:
         required: false
         default: ''
         type: string
+      release_tag:
+        description: 'Release tag to publish (leave empty for v<versionName>)'
+        required: false
+        default: ''
+        type: string
+      prerelease:
+        description: 'Mark the GitHub release as a pre-release'
+        required: false
+        default: false
+        type: boolean
 
 jobs:
   build:
@@ -149,3 +159,46 @@ jobs:
           name: startup-smoke-logs
           path: startup-smoke-logs/
           if-no-files-found: ignore
+
+  publish-release:
+    if: inputs.existing_run_id == '' && needs.build.result == 'success' && needs.startup-smoke.result == 'success'
+    needs: [build, startup-smoke]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download built APKs
+        uses: actions/download-artifact@v4
+        with:
+          name: artifacts
+          path: release-apks
+
+      - name: Resolve release tag
+        id: meta
+        env:
+          INPUT_TAG: ${{ inputs.release_tag }}
+        run: |
+          version_name=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts | head -n1)
+          if [ -z "$version_name" ]; then
+            echo "::error::Could not read versionName from app/build.gradle.kts"
+            exit 1
+          fi
+          tag="${INPUT_TAG:-v$version_name}"
+          echo "version_name=$version_name" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Publishing release $tag for LastChat $version_name"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: LastChat ${{ steps.meta.outputs.version_name }}
+          files: release-apks/**/*.apk
+          generate_release_notes: true
+          prerelease: ${{ inputs.prerelease }}
+          make_latest: ${{ inputs.prerelease == false }}
+          fail_on_unmatched_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
