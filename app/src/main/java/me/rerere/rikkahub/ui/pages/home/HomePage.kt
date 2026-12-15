@@ -2,7 +2,6 @@ package me.rerere.rikkahub.ui.pages.home
 
 import android.text.format.DateUtils
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,11 +18,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Tune
@@ -107,11 +104,6 @@ fun HomePage(vm: HomeVM = koinViewModel()) {
         }
     }
 
-    val currentAssistant = uiState.assistants
-        .firstOrNull { it.assistant.id == uiState.currentAssistantId }
-        ?.assistant
-        ?: uiState.assistants.firstOrNull()?.assistant
-
     fun startNewChat(assistant: Assistant) {
         haptics.perform(HapticPattern.Pop)
         scope.launch {
@@ -159,10 +151,7 @@ fun HomePage(vm: HomeVM = koinViewModel()) {
         ) {
             if (!searchActive) {
                 item {
-                    HomeBanner(
-                        hasAssistant = currentAssistant != null,
-                        onNewChat = { currentAssistant?.let { startNewChat(it) } },
-                    )
+                    HomeBanner()
                 }
             }
 
@@ -301,10 +290,7 @@ private fun HomeHeader(
 }
 
 @Composable
-private fun HomeBanner(
-    hasAssistant: Boolean,
-    onNewChat: () -> Unit,
-) {
+private fun HomeBanner() {
     val colorScheme = MaterialTheme.colorScheme
     val skyTop = colorScheme.tertiaryContainer
     val skyBottom = colorScheme.primaryContainer
@@ -317,8 +303,7 @@ private fun HomeBanner(
         modifier = Modifier
             .fillMaxWidth()
             .height(BannerHeight)
-            .clip(AppShapes.CardLarge)
-            .clickable(enabled = hasAssistant, onClick = onNewChat),
+            .clip(AppShapes.CardLarge),
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             drawRect(
@@ -393,27 +378,6 @@ private fun HomeBanner(
                 close()
             }
             drawPath(path = frontWave, color = frontWaveColor)
-        }
-
-        if (hasAssistant) {
-            Surface(
-                onClick = onNewChat,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(12.dp)
-                    .size(40.dp),
-                shape = CircleShape,
-                color = colorScheme.surface.copy(alpha = 0.32f),
-                contentColor = colorScheme.onSurface,
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Rounded.Edit,
-                        contentDescription = stringResource(R.string.home_new_chat),
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-            }
         }
 
         Column(

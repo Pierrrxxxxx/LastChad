@@ -1351,9 +1351,26 @@
 
     <!-- Additional Greetings -->
     <string name="greeting_early_morning">Rise and shine!</string>
+    <string name="greeting_early_morning_alt_1">Morning, sleepyhead!</string>
+    <string name="greeting_early_morning_alt_2">Early bird!</string>
     <string name="greeting_lunch_time">Lunch time!</string>
+    <string name="greeting_lunch_alt_1">Enjoy your lunch!</string>
+    <string name="greeting_lunch_alt_2">Lunch break?</string>
+    <string name="greeting_lunch_alt_3">Fuel up!</string>
     <string name="greeting_late_evening">Winding down?</string>
+    <string name="greeting_late_evening_alt_1">Almost bedtime!</string>
+    <string name="greeting_late_evening_alt_2">Time to chill?</string>
     <string name="greeting_early_hours">Still up? Get some rest</string>
+    <string name="greeting_early_hours_alt_1">You should be sleeping!</string>
+    <string name="greeting_early_hours_alt_2">Late night, huh?</string>
+    <string name="greeting_morning_alt_1">Ready for today?</string>
+    <string name="greeting_morning_alt_2">Have a great morning!</string>
+    <string name="greeting_afternoon_alt_1">How\'s your day going?</string>
+    <string name="greeting_afternoon_alt_2">Keep it up!</string>
+    <string name="greeting_evening_alt_1">Time to relax?</string>
+    <string name="greeting_evening_alt_2">Evening, friend!</string>
+    <string name="greeting_night_alt_1">Still awake?</string>
+    <string name="greeting_night_alt_2">Sweet dreams!</string>
 
     <!-- Home -->
     <string name="home_recent_chats">Recent chats</string>
