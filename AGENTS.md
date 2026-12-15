@@ -6,7 +6,7 @@ Guidance for AI coding agents (Claude Code, Codex, Cursor, etc.) working in this
 
 - Always work on the existing `LastChat` branch (case-sensitive). Switch to it before making changes.
 - Always commit your completed changes to `LastChat` before finishing a task.
-- Always use commit author and committer `Pierrrxxxxx <therealpiracyhunter@gmail.com>`.
+- Always use commit author and committer `Pierrrxxxxx <343556695+Pierrrxxxxx@users.noreply.github.com>`.
 - For APK deliveries, build stable releases only (`:app:assembleStableRelease`)
   and upload the stable ARM64 APK to the shared Google Drive **LC** folder
   (`1lWsajwHNVhnLhiCcA-ALeS1IMsQDHwPQ`). Verify folder membership and file size before reporting delivery.
