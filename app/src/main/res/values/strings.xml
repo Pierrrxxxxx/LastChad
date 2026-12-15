@@ -1376,6 +1376,7 @@
     <string name="home_recent_chats">Recent chats</string>
     <string name="home_untitled_conversation">New conversation</string>
     <string name="home_search_placeholder">Search chats and characters</string>
+    <string name="home_search_label">Search</string>
     <string name="home_no_recent_chats">Your recent chats will appear here.</string>
     <string name="home_no_results">No matches found.</string>
     <string name="home_character_fallback_description">Tap to start a chat with %1$s.</string>

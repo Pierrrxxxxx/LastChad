@@ -2,6 +2,7 @@ package me.rerere.rikkahub.ui.pages.home
 
 import android.text.format.DateUtils
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -18,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Close
@@ -36,6 +40,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,18 +50,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.Screen
 import me.rerere.rikkahub.data.model.Assistant
+import me.rerere.rikkahub.data.model.Avatar
+import me.rerere.rikkahub.ui.components.avatar.animated.AnimatedMarkAvatar
 import me.rerere.rikkahub.ui.components.ui.Greeting
 import me.rerere.rikkahub.ui.components.ui.UIAvatar
 import me.rerere.rikkahub.ui.context.LocalNavController
@@ -115,28 +127,35 @@ fun HomePage(vm: HomeVM = koinViewModel()) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            HomeHeader(
-                searchActive = searchActive,
-                searchQuery = searchQuery,
-                onSearchQueryChange = { searchQuery = it },
-                onSearchToggle = {
-                    haptics.perform(HapticPattern.Tick)
-                    if (searchActive) {
+            HomeHeader()
+        },
+        bottomBar = {
+            if (searchActive) {
+                HomeSearchBar(
+                    query = searchQuery,
+                    onQueryChange = { searchQuery = it },
+                    onClose = {
+                        haptics.perform(HapticPattern.Tick)
                         searchActive = false
                         searchQuery = ""
-                    } else {
+                    },
+                )
+            } else {
+                HomeBottomBar(
+                    onSearchClick = {
+                        haptics.perform(HapticPattern.Tick)
                         searchActive = true
-                    }
-                },
-                onOpenCharacters = {
-                    haptics.perform(HapticPattern.Tick)
-                    navController.navigate(Screen.Assistant)
-                },
-                onOpenSettings = {
-                    haptics.perform(HapticPattern.Tick)
-                    navController.navigate(Screen.Setting)
-                },
-            )
+                    },
+                    onOpenCharacters = {
+                        haptics.perform(HapticPattern.Tick)
+                        navController.navigate(Screen.Assistant)
+                    },
+                    onOpenSettings = {
+                        haptics.perform(HapticPattern.Tick)
+                        navController.navigate(Screen.Setting)
+                    },
+                )
+            }
         },
     ) { innerPadding ->
         LazyColumn(
@@ -212,80 +231,145 @@ fun HomePage(vm: HomeVM = koinViewModel()) {
 }
 
 @Composable
-private fun HomeHeader(
-    searchActive: Boolean,
-    searchQuery: String,
-    onSearchQueryChange: (String) -> Unit,
-    onSearchToggle: () -> Unit,
-    onOpenCharacters: () -> Unit,
-    onOpenSettings: () -> Unit,
-) {
-    Column(
+private fun HomeHeader() {
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 20.dp, vertical = 12.dp)
+            .height(56.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (searchActive) {
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = onSearchQueryChange,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 56.dp),
-                shape = AppShapes.SearchField,
-                singleLine = true,
-                placeholder = { Text(stringResource(R.string.home_search_placeholder)) },
-                leadingIcon = {
-                    Icon(Icons.Rounded.Search, contentDescription = null)
-                },
-                trailingIcon = {
-                    IconButton(onClick = onSearchToggle) {
-                        Icon(
-                            imageVector = if (searchQuery.isNotEmpty()) {
-                                Icons.Rounded.Close
-                            } else {
-                                Icons.AutoMirrored.Rounded.ArrowBack
-                            },
-                            contentDescription = stringResource(R.string.cancel),
-                        )
-                    }
-                },
-            )
-        } else {
+        Text(
+            text = stringResource(R.string.app_name),
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+        )
+        Text(
+            text = "+",
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary,
+        )
+    }
+}
+
+@Composable
+private fun HomeBottomBar(
+    onSearchClick: () -> Unit,
+    onOpenCharacters: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Surface(
+            shape = AppShapes.ButtonPill,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            tonalElevation = 6.dp,
+            shadowElevation = 0.dp,
+        ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp),
+                modifier = Modifier.padding(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.Bottom,
+                Surface(
+                    onClick = onSearchClick,
+                    shape = AppShapes.ButtonPill,
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 ) {
-                    Text(
-                        text = stringResource(R.string.app_name),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        text = "+",
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
-                IconButton(onClick = onSearchToggle) {
-                    Icon(Icons.Rounded.Search, contentDescription = stringResource(R.string.minimal_input_search))
+                    Row(
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Search,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.home_search_label),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
                 }
                 IconButton(onClick = onOpenCharacters) {
-                    Icon(Icons.Rounded.Person, contentDescription = stringResource(R.string.home_open_characters))
+                    Icon(
+                        imageVector = Icons.Rounded.Person,
+                        contentDescription = stringResource(R.string.home_open_characters),
+                    )
                 }
                 IconButton(onClick = onOpenSettings) {
-                    Icon(Icons.Rounded.Tune, contentDescription = stringResource(R.string.home_open_settings))
+                    Icon(
+                        imageVector = Icons.Rounded.Tune,
+                        contentDescription = stringResource(R.string.home_open_settings),
+                    )
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun HomeSearchBar(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onClose: () -> Unit,
+) {
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        runCatching { focusRequester.requestFocus() }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .imePadding()
+            .navigationBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+    ) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .focusRequester(focusRequester),
+            shape = AppShapes.SearchField,
+            singleLine = true,
+            placeholder = { Text(stringResource(R.string.home_search_placeholder)) },
+            leadingIcon = {
+                Icon(Icons.Rounded.Search, contentDescription = null)
+            },
+            trailingIcon = {
+                IconButton(
+                    onClick = {
+                        if (query.isNotEmpty()) {
+                            onQueryChange("")
+                        } else {
+                            onClose()
+                        }
+                    }
+                ) {
+                    Icon(
+                        imageVector = if (query.isNotEmpty()) {
+                            Icons.Rounded.Close
+                        } else {
+                            Icons.AutoMirrored.Rounded.ArrowBack
+                        },
+                        contentDescription = stringResource(R.string.cancel),
+                    )
+                }
+            },
+        )
     }
 }
 
@@ -510,15 +594,20 @@ private fun CharacterCard(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.Top,
         ) {
-            UIAvatar(
-                name = name,
-                value = assistant.avatar,
-                modifier = Modifier.size(64.dp),
-            )
+            Box(
+                modifier = Modifier
+                    .width(96.dp)
+                    .height(128.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(MaterialTheme.colorScheme.secondaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                HomeAvatarPortrait(name = name, avatar = assistant.avatar)
+            }
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(top = 2.dp),
+                    .padding(top = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Text(
@@ -565,6 +654,68 @@ private fun CharacterCard(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeAvatarPortrait(
+    name: String,
+    avatar: Avatar,
+) {
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center,
+    ) {
+        when (avatar) {
+            is Avatar.Image -> {
+                AsyncImage(
+                    model = avatar.url,
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop,
+                )
+            }
+
+            is Avatar.Resource -> {
+                AsyncImage(
+                    model = avatar.id,
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop,
+                )
+            }
+
+            is Avatar.Emoji -> {
+                Text(
+                    text = avatar.content,
+                    style = MaterialTheme.typography.displaySmall,
+                    lineHeight = 1.em,
+                )
+            }
+
+            is Avatar.Animated -> {
+                AnimatedMarkAvatar(
+                    shapeId = avatar.shape,
+                    eyeType = avatar.eyeType,
+                    colorHex = avatar.colorHex,
+                    colorPreset = avatar.colorPreset,
+                    eyeColorHex = avatar.eyeColorHex,
+                    eyeShade = avatar.eyeShade,
+                    isLoading = false,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(10.dp),
+                )
+            }
+
+            is Avatar.Dummy -> {
+                Text(
+                    text = name.ifBlank { "A" }.take(1).uppercase(),
+                    style = MaterialTheme.typography.displaySmall,
+                    fontWeight = FontWeight.Bold,
+                )
             }
         }
     }
