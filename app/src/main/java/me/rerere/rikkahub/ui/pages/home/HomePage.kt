@@ -1,7 +1,7 @@
 package me.rerere.rikkahub.ui.pages.home
 
 import android.text.format.DateUtils
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,7 +32,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -40,7 +39,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,11 +51,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -78,11 +74,13 @@ import me.rerere.rikkahub.ui.hooks.rememberPremiumHaptics
 import me.rerere.rikkahub.ui.theme.AppShapes
 import me.rerere.rikkahub.utils.navigateToChatPage
 import java.time.Instant
+import java.util.Calendar
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
 private val BannerHeight = 196.dp
+private val BannerGreetingColor = Color(0xFF10233D)
 
 @Composable
 fun HomePage(vm: HomeVM = koinViewModel()) {
@@ -385,13 +383,15 @@ private fun HomeSearchBar(
 
 @Composable
 private fun HomeBanner() {
-    val colorScheme = MaterialTheme.colorScheme
-    val skyTop = colorScheme.tertiaryContainer
-    val skyBottom = colorScheme.primaryContainer
-    val sunColor = colorScheme.tertiary
-    val starColor = colorScheme.onTertiaryContainer
-    val backWaveColor = colorScheme.secondary
-    val frontWaveColor = colorScheme.primary
+    val hour = remember { Calendar.getInstance().get(Calendar.HOUR_OF_DAY) }
+    val bannerRes = remember(hour) {
+        when (hour) {
+            in 5..9 -> R.drawable.bnr_3d7a08
+            in 10..15 -> R.drawable.bnr_9c2f41
+            in 16..18 -> R.drawable.bnr_3d7a08
+            else -> R.drawable.bnr_e51b6c
+        }
+    }
 
     Box(
         modifier = Modifier
@@ -399,94 +399,21 @@ private fun HomeBanner() {
             .height(BannerHeight)
             .clip(AppShapes.CardLarge),
     ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            drawRect(
-                brush = Brush.verticalGradient(
-                    colors = listOf(skyTop, skyBottom),
-                )
-            )
-
-            val sunCenter = Offset(x = size.width * 0.75f, y = size.height * 0.30f)
-            drawCircle(
-                color = sunColor.copy(alpha = 0.22f),
-                radius = size.minDimension * 0.29f,
-                center = sunCenter,
-            )
-            drawCircle(
-                color = sunColor,
-                radius = size.minDimension * 0.16f,
-                center = sunCenter,
-            )
-
-            val stars = listOf(
-                0.09f to 0.22f,
-                0.20f to 0.42f,
-                0.30f to 0.18f,
-                0.46f to 0.36f,
-                0.58f to 0.20f,
-                0.86f to 0.16f,
-                0.91f to 0.38f,
-                0.40f to 0.52f,
-                0.68f to 0.44f,
-            )
-            stars.forEachIndexed { index, (x, y) ->
-                drawCircle(
-                    color = starColor.copy(alpha = 0.5f + (index % 3) * 0.14f),
-                    radius = (1.3f + (index % 3) * 0.45f).dp.toPx(),
-                    center = Offset(x * size.width, y * size.height),
-                )
-            }
-
-            val backWave = Path().apply {
-                moveTo(0f, size.height * 0.53f)
-                cubicTo(
-                    size.width * 0.20f, size.height * 0.43f,
-                    size.width * 0.36f, size.height * 0.63f,
-                    size.width * 0.58f, size.height * 0.56f,
-                )
-                cubicTo(
-                    size.width * 0.76f, size.height * 0.50f,
-                    size.width * 0.90f, size.height * 0.61f,
-                    size.width, size.height * 0.56f,
-                )
-                lineTo(size.width, size.height)
-                lineTo(0f, size.height)
-                close()
-            }
-            drawPath(path = backWave, color = backWaveColor.copy(alpha = 0.62f))
-
-            val frontWave = Path().apply {
-                moveTo(0f, size.height * 0.69f)
-                cubicTo(
-                    size.width * 0.24f, size.height * 0.60f,
-                    size.width * 0.40f, size.height * 0.79f,
-                    size.width * 0.64f, size.height * 0.71f,
-                )
-                cubicTo(
-                    size.width * 0.82f, size.height * 0.65f,
-                    size.width * 0.92f, size.height * 0.75f,
-                    size.width, size.height * 0.70f,
-                )
-                lineTo(size.width, size.height)
-                lineTo(0f, size.height)
-                close()
-            }
-            drawPath(path = frontWave, color = frontWaveColor)
-        }
-
-        Column(
+        Image(
+            painter = painterResource(bannerRes),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop,
+        )
+        Greeting(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .padding(horizontal = 20.dp, vertical = 18.dp),
-        ) {
-            CompositionLocalProvider(LocalContentColor provides colorScheme.onPrimary) {
-                Greeting(
-                    style = MaterialTheme.typography.headlineMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                    ),
-                )
-            }
-        }
+            style = MaterialTheme.typography.headlineMedium.copy(
+                fontWeight = FontWeight.Bold,
+                color = BannerGreetingColor,
+            ),
+        )
     }
 }
 
