@@ -1,5 +1,6 @@
 package me.rerere.rikkahub.ui.pages.setting
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,15 +11,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -40,8 +44,8 @@ import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Extension
-import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.OpenInNew
@@ -57,10 +61,12 @@ import me.rerere.rikkahub.R
 import me.rerere.rikkahub.Screen
 import me.rerere.rikkahub.data.datastore.isNotConfigured
 import me.rerere.rikkahub.ui.components.nav.BackButton
+import me.rerere.rikkahub.ui.components.nav.LastChatBarChartIcon
 import me.rerere.rikkahub.ui.components.nav.OneUITopAppBar
 import me.rerere.rikkahub.ui.context.LocalNavController
 import me.rerere.rikkahub.ui.hooks.HapticPattern
 import me.rerere.rikkahub.ui.hooks.rememberPremiumHaptics
+import me.rerere.rikkahub.ui.hooks.useEditState
 import me.rerere.rikkahub.utils.openUrl
 import me.rerere.rikkahub.utils.plus
 import me.rerere.rikkahub.ui.pages.setting.components.SettingsGroup
@@ -76,6 +82,14 @@ fun SettingPage(
     val settings by vm.settings.collectAsStateWithLifecycle()
     val lazyListState = rememberLazyListState()
     val mainSettingItemPadding = PaddingValues(horizontal = 20.dp, vertical = 18.dp)
+
+    val nicknameEditState = useEditState<String> { newNickname ->
+        vm.updateSettings { current ->
+            current.copy(
+                displaySetting = current.displaySetting.copy(userNickname = newNickname)
+            )
+        }
+    }
     
     Scaffold(
         topBar = {
@@ -112,6 +126,26 @@ fun SettingPage(
                 }
             }
 
+            // User profile (moved from the chat drawer)
+            item {
+                SettingsProfileCard(
+                    nickname = settings.displaySetting.userNickname,
+                    avatar = settings.displaySetting.userAvatar,
+                    onNicknameClick = {
+                        nicknameEditState.open(settings.displaySetting.userNickname)
+                    },
+                    onAvatarChange = { newAvatar ->
+                        vm.updateSettings { current ->
+                            current.copy(
+                                displaySetting = current.displaySetting.copy(
+                                    userAvatar = newAvatar,
+                                )
+                            )
+                        }
+                    },
+                )
+            }
+
             // General Settings Section
             item {
                 SettingsGroup(
@@ -125,17 +159,31 @@ fun SettingPage(
                     )
 
                     SettingGroupItem(
-                        title = stringResource(R.string.setting_page_assistant),
-                        icon = { Icon(Icons.Rounded.Group, null, modifier = Modifier.size(20.dp)) },
-                        contentPadding = mainSettingItemPadding,
-                        onClick = { navController.navigate(Screen.Assistant) }
-                    )
-
-                    SettingGroupItem(
                         title = stringResource(R.string.setting_page_prompt_injections),
                         icon = { Icon(Icons.Rounded.Category, null, modifier = Modifier.size(20.dp)) },
                         contentPadding = mainSettingItemPadding,
                         onClick = { navController.navigate(Screen.SettingPromptInjections) }
+                    )
+                }
+            }
+
+            // Shortcuts (moved from the chat drawer)
+            item {
+                SettingsGroup(
+                    title = stringResource(R.string.setting_page_shortcuts)
+                ) {
+                    SettingGroupItem(
+                        title = stringResource(R.string.chat_drawer_imagine),
+                        icon = { Icon(Icons.Rounded.Image, null, modifier = Modifier.size(20.dp)) },
+                        contentPadding = mainSettingItemPadding,
+                        onClick = { navController.navigate(Screen.ImageGen) }
+                    )
+
+                    SettingGroupItem(
+                        title = stringResource(R.string.menu_statistics_title),
+                        icon = { LastChatBarChartIcon(contentDescription = null) },
+                        contentPadding = mainSettingItemPadding,
+                        onClick = { navController.navigate(Screen.Menu) }
                     )
                 }
             }
@@ -239,6 +287,93 @@ fun SettingPage(
                         }
                     )
                 }
+            }
+        }
+    }
+
+    nicknameEditState.EditStateContent { nickname, onUpdate ->
+        AlertDialog(
+            onDismissRequest = {
+                nicknameEditState.dismiss()
+            },
+            title = {
+                Text(stringResource(R.string.chat_page_edit_nickname))
+            },
+            text = {
+                OutlinedTextField(
+                    value = nickname,
+                    onValueChange = onUpdate,
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    placeholder = { Text(stringResource(R.string.chat_page_nickname_placeholder)) },
+                    shape = me.rerere.rikkahub.ui.theme.AppShapes.InputField
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        nicknameEditState.confirm()
+                    }
+                ) {
+                    Text(stringResource(R.string.chat_page_save))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        nicknameEditState.dismiss()
+                    }
+                ) {
+                    Text(stringResource(R.string.chat_page_cancel))
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun SettingsProfileCard(
+    nickname: String,
+    avatar: me.rerere.rikkahub.data.model.Avatar,
+    onNicknameClick: () -> Unit,
+    onAvatarChange: (me.rerere.rikkahub.data.model.Avatar) -> Unit,
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        shape = me.rerere.rikkahub.ui.theme.AppShapes.CardLarge,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            val displayName = nickname.ifBlank { stringResource(R.string.user_default_name) }
+            me.rerere.rikkahub.ui.components.ui.UIAvatar(
+                name = displayName,
+                value = avatar,
+                onUpdate = onAvatarChange,
+                modifier = Modifier.size(56.dp),
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = displayName,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.clickable(onClick = onNicknameClick),
+                )
+                me.rerere.rikkahub.ui.components.ui.Greeting(
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
         }
     }

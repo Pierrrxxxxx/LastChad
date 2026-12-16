@@ -30,14 +30,11 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -79,23 +76,17 @@ import me.rerere.rikkahub.data.datastore.getCurrentAssistant
 import me.rerere.rikkahub.data.model.Avatar
 import me.rerere.rikkahub.data.model.Conversation
 import me.rerere.rikkahub.service.ChatPersistenceMode
-import me.rerere.rikkahub.ui.components.ui.Greeting
 import me.rerere.rikkahub.ui.components.ui.Tooltip
-import me.rerere.rikkahub.ui.components.ui.UIAvatar
 import me.rerere.rikkahub.ui.components.nav.LastChatModalDrawerSheet
 import me.rerere.rikkahub.ui.components.nav.LastChatDrawerAction
 import me.rerere.rikkahub.ui.components.nav.LastChatSettingsIcon
 import me.rerere.rikkahub.ui.components.nav.LastChatBarChartIcon
-import me.rerere.rikkahub.ui.components.nav.LastChatDrawerQuickAction
-import me.rerere.rikkahub.ui.components.nav.LastChatDrawerQuickActionGroup
 
 import me.rerere.rikkahub.ui.hooks.rememberAvatarShape
 import me.rerere.rikkahub.ui.hooks.ChatInputState
-import me.rerere.rikkahub.ui.hooks.EditStateContent
 import me.rerere.rikkahub.ui.hooks.HapticPattern
 import me.rerere.rikkahub.ui.hooks.rememberIsPlayStoreVersion
 import me.rerere.rikkahub.ui.hooks.rememberPremiumHaptics
-import me.rerere.rikkahub.ui.hooks.useEditState
 import me.rerere.rikkahub.ui.modifier.onClick
 import me.rerere.rikkahub.utils.navigateToChatPage
 import me.rerere.rikkahub.utils.toDp
@@ -174,71 +165,21 @@ fun ChatDrawerContent(
         }
     }
 
-    // 昵称编辑状态
-    val nicknameEditState = useEditState<String> { newNickname ->
-        vm.updateSettings { settings -> settings.copy(
-                displaySetting = settings.displaySetting.copy(
-                    userNickname = newNickname
-                )
-            ) }
-    }
-
     val drawerContent: @Composable () -> Unit = {
         Column(
             modifier = Modifier.padding(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            // 用户头像和昵称自定义区域
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                val headerActionColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                UIAvatar(
-                    name = settings.displaySetting.userNickname.ifBlank { stringResource(R.string.user_default_name) },
-                    value = settings.displaySetting.userAvatar,
-                    onUpdate = { newAvatar ->
-                        vm.updateSettings { settings -> settings.copy(
-                                displaySetting = settings.displaySetting.copy(
-                                    userAvatar = newAvatar
-                                )
-                            ) }
-                    },
-                    modifier = Modifier.size(50.dp),
-                )
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
+            // Profile moved to Settings → tiles; the drawer only keeps the collapse action.
+            if (onCollapseRequest != null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.End,
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Text(
-                            text = settings.displaySetting.userNickname.ifBlank { stringResource(R.string.user_default_name) },
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.clickable {
-                                nicknameEditState.open(settings.displaySetting.userNickname)
-                            }
-                    )
-                    }
-                    Greeting(
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontWeight = androidx.compose.ui.text.font.FontWeight.Medium
-                        ),
-                        assistant = currentAssistant
-                    )
-                }
-
-                if (onCollapseRequest != null) {
+                    val headerActionColor = MaterialTheme.colorScheme.surfaceContainerHighest
                     DrawerAction(
                         icon = {
                             Icon(Icons.Rounded.ChevronLeft, null)
@@ -335,37 +276,6 @@ fun ChatDrawerContent(
                 },
                 onPin = {
                     vm.updatePinnedStatus(it)
-                },
-                // Imagine + Stats buttons (visibility handled by ConversationList)
-                quickActions = {
-                    val haptics = rememberPremiumHaptics()
-                    LastChatDrawerQuickActionGroup {
-                        LastChatDrawerQuickAction(
-                            label = stringResource(R.string.chat_drawer_imagine),
-                            onClick = {
-                                navController.navigate(Screen.ImageGen)
-                                dismissDrawerAfterSelection()
-                            },
-                            onHaptic = { haptics.perform(HapticPattern.Tick) },
-                            icon = {
-                                Icon(
-                                    imageVector = Icons.Rounded.Image,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(24.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            },
-                        )
-                        LastChatDrawerQuickAction(
-                            label = stringResource(R.string.menu_statistics_title),
-                            onClick = {
-                                navController.navigate(Screen.Menu)
-                                dismissDrawerAfterSelection()
-                            },
-                            onHaptic = { haptics.perform(HapticPattern.Tick) },
-                            icon = { LastChatBarChartIcon(contentDescription = null) },
-                        )
-                    }
                 },
                 bottomContent = {
                     Row(
@@ -464,45 +374,6 @@ fun ChatDrawerContent(
                 drawerContent()
             }
         }
-    }
-
-    nicknameEditState.EditStateContent { nickname, onUpdate ->
-        AlertDialog(
-            onDismissRequest = {
-                nicknameEditState.dismiss()
-            },
-            title = {
-                Text(stringResource(R.string.chat_page_edit_nickname))
-            },
-            text = {
-                OutlinedTextField(
-                    value = nickname,
-                    onValueChange = onUpdate,
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    placeholder = { Text(stringResource(R.string.chat_page_nickname_placeholder)) },
-                    shape = me.rerere.rikkahub.ui.theme.AppShapes.InputField
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        nicknameEditState.confirm()
-                    }
-                ) {
-                    Text(stringResource(R.string.chat_page_save))
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = {
-                        nicknameEditState.dismiss()
-                    }
-                ) {
-                    Text(stringResource(R.string.chat_page_cancel))
-                }
-            }
-        )
     }
 }
 
