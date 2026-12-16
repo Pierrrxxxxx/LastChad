@@ -88,8 +88,8 @@ android {
         applicationId = "lastchat.rikkafork.cocolal"
         minSdk = 28
         targetSdk = 36
-        versionCode = 45
-        versionName = "1.4.9.1b"
+        versionCode = 47
+        versionName = "1.4.9.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
